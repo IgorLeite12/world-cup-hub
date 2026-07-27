@@ -138,6 +138,55 @@ class WorldCupService:
             'Vitórias': top_teams.values
         }).reset_index(drop=True)
 
+    @staticmethod
+    def normalize_team_name(name: str) -> str:
+        """
+        Normaliza nomes de seleções para garantir match correto.
+
+        Args:
+            name: Nome original da seleção
+
+        Returns:
+            Nome normalizado
+        """
+        mappings = {
+            'USA': 'United States',
+            'US': 'United States',
+            'UAE': 'United Arab Emirates',
+            'Korea Republic': 'South Korea',
+            'Congo DR': 'Democratic Republic of the Congo',
+            'Tanzania': 'Tanzania United Republic',
+        }
+        return mappings.get(name, name)
+
+    def get_all_team_stats(self) -> Dict[str, Dict[str, int]]:
+        """
+        Obtém estatísticas completas de TODAS as seleções na Copa.
+
+        Returns:
+            Dicionário {selecao: {'vitorias': int, 'gols': int}}
+        """
+        df = self.clean_data()
+
+        stats = {}
+
+        home_wins = df[df['homeScore'] > df['awayScore']]['homeTeam'].value_counts()
+        away_wins = df[df['awayScore'] > df['homeScore']]['awayTeam'].value_counts()
+
+        home_goals = df.groupby('homeTeam')['homeScore'].sum()
+        away_goals = df.groupby('awayTeam')['awayScore'].sum()
+
+        all_teams = set(home_wins.index) | set(away_wins.index) | set(home_goals.index) | set(away_goals.index)
+
+        for team in all_teams:
+            normalized = self.normalize_team_name(team)
+            stats[normalized] = {
+                'vitorias': int(home_wins.get(team, 0) + away_wins.get(team, 0)),
+                'gols': int(home_goals.get(team, 0) + away_goals.get(team, 0))
+            }
+
+        return stats
+
     def export_to_csv(self, df: pd.DataFrame, filename: str) -> None:
         """
         Exporta DataFrame para arquivo CSV.

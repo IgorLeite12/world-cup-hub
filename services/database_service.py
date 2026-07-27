@@ -50,6 +50,12 @@ class DatabaseService:
                 )
             """)
 
+    def truncate_table(self) -> None:
+        """Remove todos os registros da tabela (para recarga limpa)"""
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("TRUNCATE TABLE ranking_cruzado RESTART IDENTITY")
+
     def upsert_ranking(self, selecao: str, vitorias_copa: Optional[int] = None,
                        pontuacao_ranking: Optional[float] = None) -> None:
         """
@@ -57,7 +63,7 @@ class DatabaseService:
 
         Args:
             selecao: Nome da selecao
-            vitorias_copa: Numero de vitorias na Copa (opcional)
+            vitorias_copa: Numero de vitorias na Copa (opcional, NULL se nao existir)
             pontuacao_ranking: Puntuacao no ranking FIFA (opcional)
         """
         with self.get_connection() as conn:
@@ -67,25 +73,25 @@ class DatabaseService:
             exists = cursor.fetchone()
 
             if exists:
-                if vitorias_copa is not None and pontuacao_ranking is not None:
-                    cursor.execute("""
+                updates = []
+                values = []
+
+                if vitorias_copa is not None:
+                    updates.append("vitorias_copa = %s")
+                    values.append(vitorias_copa)
+                if pontuacao_ranking is not None:
+                    updates.append("pontuacao_ranking = %s")
+                    values.append(pontuacao_ranking)
+
+                if updates:
+                    updates.append("updated_at = CURRENT_TIMESTAMP")
+                    values.append(selecao)
+                    query = f"""
                         UPDATE ranking_cruzado
-                        SET vitorias_copa = %s, pontuacao_ranking = %s,
-                            updated_at = CURRENT_TIMESTAMP
+                        SET {', '.join(updates)}
                         WHERE selecao = %s
-                    """, (vitorias_copa, pontuacao_ranking, selecao))
-                elif vitorias_copa is not None:
-                    cursor.execute("""
-                        UPDATE ranking_cruzado
-                        SET vitorias_copa = %s, updated_at = CURRENT_TIMESTAMP
-                        WHERE selecao = %s
-                    """, (vitorias_copa, selecao))
-                elif pontuacao_ranking is not None:
-                    cursor.execute("""
-                        UPDATE ranking_cruzado
-                        SET pontuacao_ranking = %s, updated_at = CURRENT_TIMESTAMP
-                        WHERE selecao = %s
-                    """, (pontuacao_ranking, selecao))
+                    """
+                    cursor.execute(query, tuple(values))
             else:
                 cursor.execute("""
                     INSERT INTO ranking_cruzado (selecao, vitorias_copa, pontuacao_ranking)
@@ -94,7 +100,7 @@ class DatabaseService:
 
     def get_all_crossed_ranking(self) -> List[Dict]:
         """
-        Obtém o ranking cruzado completo.
+        Obtém o ranking cruzado completo (apenas times com ranking FIFA).
 
         Returns:
             Lista de dicionarios com dados cruzados
@@ -104,7 +110,7 @@ class DatabaseService:
             cursor.execute("""
                 SELECT selecao, vitorias_copa, pontuacao_ranking
                 FROM ranking_cruzado
-                WHERE vitorias_copa IS NOT NULL AND pontuacao_ranking IS NOT NULL
+                WHERE pontuacao_ranking IS NOT NULL
                 ORDER BY pontuacao_ranking DESC
             """)
 
