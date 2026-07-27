@@ -2,6 +2,7 @@ import pandas as pd
 from services.world_cup_service import WorldCupService
 from services.fifa_ranking_service import FifaRankingService
 from services.insert_database_service import InsertDatabaseService
+from services.agent_service import AgentService
 
 
 def task1_world_cup():
@@ -52,11 +53,39 @@ def task3_persistencia():
     service.execute()
 
 
+def task4_llm_analysis():
+    """Tarefa 4: Integração com LLM (Groq API)"""
+    print("=" * 60)
+    print("TAREFA 4: ANALISE COM LLM (GROQ API)")
+    print("=" * 60)
+
+    agent = AgentService()
+    db = InsertDatabaseService()
+
+    cruzado = db.db.get_all_crossed_ranking()
+    import pandas as pd
+    df = pd.DataFrame(cruzado)
+    df.columns = ['selecao', 'vitorias', 'pontuacao']
+    top_3 = df.head(3).to_dict('records')
+
+    print("\nTOP 3 SELEÇÕES PARA ANALISE:")
+    print("-" * 50)
+    for i, team in enumerate(top_3, 1):
+        print(f"{i}. {team['selecao']}: {team['vitorias']} vitorias / {team['pontuacao']} pontos")
+
+    print("\nEnviando para IA analisar...")
+    analysis = agent.analyze_top_teams(top_3)
+    print("Sucesso!")
+    agent.save_analysis(analysis)
+    print("\nAnalise salva em 'output/llm_analysis.txt'")
+
+
 def main():
     """Função principal - executa todas as tarefas"""
     task1_world_cup()
     task2_fifa_ranking()
     task3_persistencia()
+    task4_llm_analysis()
     print("\n" + "=" * 60)
     print("TODAS AS TAREFAS CONCLUÍDAS COM SUCESSO!")
     print("=" * 60)
