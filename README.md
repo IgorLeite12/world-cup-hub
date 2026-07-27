@@ -151,7 +151,7 @@ POSTGRES_DB=worldcup_db
 
 ---
 
-## 🚀 Execução
+##  Execução
 
 ### **Opção A: Rodar Localmente**
 
@@ -184,7 +184,7 @@ output/
 
 ---
 
-## 📁 Estrutura do Projeto
+##  Estrutura do Projeto
 
 ```
 desafio-jr/
@@ -228,7 +228,7 @@ desafio-jr/
 
 ---
 
-## 📝 Notas Técnicas
+##  Notas Técnicas
 
 - **Normalização**: Nomes como "USA" são normalizados para "United States" para match correto entre APIs
 - **Idempotência**: Tabela truncada antes de cada execução para evitar duplicação de registros
