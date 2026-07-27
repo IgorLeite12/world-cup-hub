@@ -12,12 +12,12 @@ from utils.urls import RAKING_FIFA
 
 class FifaRankingService:
     """
-    Serviço para fazer scraping do ranking FIFA.
-    Responsabilidade única: extrair dados do site do FIFA.
+    Servico para fazer scraping do ranking FIFA.
+    Responsabilidade unica: extrair dados do site do FIFA.
     """
 
     def __init__(self):
-        """Inicializa o serviço"""
+        """Inicializa o servico"""
         self.url = RAKING_FIFA
         self.driver = None
         self._data: List[Dict] = None
@@ -36,27 +36,81 @@ class FifaRankingService:
         if self.driver:
             self.driver.quit()
 
+    def _find_expand_button(self) -> any:
+        """
+        Faz scroll automatico ate encontrar o botao 'Show full rankings'.
+
+        Returns:
+            Elemento do botao encontrado
+
+        Raises:
+            TimeoutException: Se o botao nao for encontrado apos scrollar
+        """
+        from selenium.common.exceptions import TimeoutException
+
+        last_height = self.driver.execute_script("return document.body.scrollHeight")
+        max_scrolls = 5
+        scrolls = 0
+
+        while scrolls < max_scrolls:
+            scrolls += 1
+
+            try:
+                expand_btn = self.driver.find_element(
+                    By.XPATH, "//button[@aria-label='Show full rankings']"
+                )
+                return expand_btn
+            except:
+                pass
+
+            self.driver.execute_script("window.scrollTo(0, document.body.scrollHeight);")
+            time.sleep(0.5)
+
+            new_height = self.driver.execute_script("return document.body.scrollHeight")
+            if new_height == last_height:
+                break
+            last_height = new_height
+
+        raise TimeoutException("Botao 'Show full rankings' nao encontrado apos scrollar toda a pagina")
+
     def fetch_ranking(self, top_n: int = 10) -> List[Dict]:
         """
         Busca o ranking FIFA do site.
 
         Args:
-            top_n: Número de posições para extrair
+            top_n: Numero de posicoes para extrair (padrao 10). None = todas.
 
         Returns:
-            Lista de dicionários com dados do ranking
+            Lista de dicionarios com dados do ranking
         """
         self.SetUp()
 
         try:
-            print(f"Acessando: {self.url}")
             self.driver.get(self.url)
+            time.sleep(3)
 
-            time.sleep(5)
+            try:
+                cookie_btn = WebDriverWait(self.driver, 10).until(
+                    EC.element_to_be_clickable((By.ID, "onetrust-accept-btn-handler"))
+                )
+                cookie_btn.click()
+                time.sleep(2)
+            except:
+                pass
 
             WebDriverWait(self.driver, 10).until(
                 EC.presence_of_element_located((By.CLASS_NAME, "custom-rank-cell_rankNumber__RORLl"))
             )
+
+            if top_n > 10:
+                try:
+                    expand_btn = self._find_expand_button()
+                    self.driver.execute_script("arguments[0].scrollIntoView(true);", expand_btn)
+                    time.sleep(1)
+                    expand_btn.click()
+                    time.sleep(3)
+                except:
+                    pass
 
             rankings = []
 
@@ -73,25 +127,22 @@ class FifaRankingService:
                     points = points_span.text.strip()
 
                     rankings.append({
-                        'Posição': int(rank),
-                        'Seleção': team,
-                        'Pontos': points
+                        'Posicao': int(rank),
+                        'Selecao': team,
+                        'Pontos': float(points)
                     })
 
-                except Exception as e:
-                    print(f"Erro ao extrair ranking {i+1}: {e}")
+                except:
                     continue
 
             self._data = rankings
-            print(f"Ranking extraído com sucesso! {len(rankings)} países")
-
             return rankings
 
         finally:
             self._cleanup()
 
     def get_ranking(self) -> List[Dict]:
-        """Obtém os dados do ranking em cache"""
+        """Obtem os dados do ranking em cache"""
         if self._data is None:
             self.fetch_ranking()
         return self._data
@@ -101,24 +152,23 @@ class FifaRankingService:
         Exporta o ranking para CSV.
 
         Args:
-            filename: Nome do arquivo de saída
+            filename: Nome do arquivo de saida
         """
         if self._data is None:
             self.fetch_ranking()
 
         df = pd.DataFrame(self._data)
         df.to_csv(filename, index=False, encoding='utf-8-sig')
-        print(f"Dados salvos em '{filename}'")
 
     def get_top_teams(self, top_n: int = 10) -> pd.DataFrame:
         """
-        Obtém as top N seleções como DataFrame.
+        Obtem as top N selecoes como DataFrame.
 
         Args:
-            top_n: Número de seleções
+            top_n: Numero de selecoes
 
         Returns:
-            DataFrame com as top seleções
+            DataFrame com as top selecoes
         """
         if self._data is None:
             self.fetch_ranking(top_n)

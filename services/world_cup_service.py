@@ -1,6 +1,11 @@
 import requests
 import pandas as pd
 from typing import Dict, Optional
+import urllib3
+
+# Desabilitar warning de validação de certificado SSL
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+
 from dotenv import load_dotenv
 import os
 
@@ -41,7 +46,7 @@ class WorldCupService:
             DataFrame com todas as partidas
         """
         url = f"{self.base_url.split('?')[0]}?season={season}"
-        response = requests.get(url, headers=self.headers)
+        response = requests.get(url, headers=self.headers, verify=False)
         response.raise_for_status()
 
         data = response.json()
