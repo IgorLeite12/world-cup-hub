@@ -12,11 +12,11 @@ class DatabaseService:
 
     def __init__(self):
         """Inicializa o servico de banco de dados"""
-        self.db_name = os.getenv('POSTGRES_DB') or 'worldcup_db'
-        self.user = os.getenv('POSTGRES_USER') or 'postgres'
-        self.password = os.getenv('POSTGRES_PASSWORD') or 'postgres'
-        self.host = os.getenv('POSTGRES_HOST') or 'localhost'
-        self.port = os.getenv('POSTGRES_PORT') or '5432'
+        self.db_name = os.getenv('POSTGRES_DB')
+        self.user = os.getenv('POSTGRES_USER')
+        self.password = os.getenv('POSTGRES_PASSWORD')
+        self.host = os.getenv('POSTGRES_HOST')
+        self.port = os.getenv('POSTGRES_PORT')
 
     def get_connection_string(self) -> str:
         """Retorna string de conexao"""

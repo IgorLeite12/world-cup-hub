@@ -1,7 +1,26 @@
 services:
+  app:
+    build: .
+    container_name: world-cup-hub
+    environment:
+      - API_KEY=${API_KEY}
+      - GROQ_API_KEY=${GROQ_API_KEY}
+      - GROQ_MODEL=${GROQ_MODEL:-openai/gpt-oss-20b}
+      - POSTGRES_HOST=db
+      - POSTGRES_PORT=5432
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=worldcup_db
+    depends_on:
+      - db
+    volumes:
+      - ./output:/app/output
+    networks:
+      - automation-challenge-network
+
   db:
     image: postgres:17
-    container_name: automation_challenge
+    container_name: automation-challenge
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
@@ -10,11 +29,12 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
+    networks:
+      - automation-challenge-network
 
 volumes:
   postgres_data:
+
+networks:
+  automation-challenge-network:
+    driver: bridge
