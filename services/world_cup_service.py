@@ -1,12 +1,12 @@
 import requests
 import pandas as pd
-from typing import List, Dict, Any, Optional
+from typing import Dict, Optional
 from dotenv import load_dotenv
 import os
 
 load_dotenv()
 
-from utils.urls_api import CUP_2026
+from utils.urls import CUP_2026
 
 
 class WorldCupService:
@@ -65,10 +65,8 @@ class WorldCupService:
         """
         df = self.get_matches_df().copy()
 
-        # Filtrar apenas partidas finalizadas
         df = df[df['status'] == 'FINISHED'].copy()
 
-        # Extrair placares da estrutura aninhada
         df['homeScore'] = df['score'].apply(
             lambda x: x.get('fullTime', {}).get('home')
             if isinstance(x, dict) else None
@@ -78,14 +76,11 @@ class WorldCupService:
             if isinstance(x, dict) else None
         )
 
-        # Remover partidas incompletas
         df = df.dropna(subset=['homeScore', 'awayScore'])
 
-        # Converter para inteiros
         df['homeScore'] = df['homeScore'].astype(int)
         df['awayScore'] = df['awayScore'].astype(int)
 
-        # Extrair nomes das equipes
         df['homeTeam'] = df['homeTeam'].apply(
             lambda x: x.get('name', 'Unknown')
             if isinstance(x, dict) else 'Unknown'
